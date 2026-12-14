@@ -7,7 +7,7 @@ isformfield) values
     'Tualo.cherrymarkdown.form.field.CherryMarkdown (widget.cherrymarkdown)',
     'Tualo.cherrymarkdown.form.field.CherryMarkdown',
     'Ext.field.Field',
-    'widget.cherrymarkdown',
+    NULL,
     'widget.cherrymarkdown',
     'Tualo.cherrymarkdown.form.field.CherryMarkdown',
     'tualo solutions GmbH',

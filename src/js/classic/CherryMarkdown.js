@@ -17,8 +17,8 @@ Ext.define('Tualo.cherrymarkdown.form.field.CherryMarkdown', {
         '<tpl if="fieldStyle"> style="{fieldStyle}"</tpl>',
         '<tpl foreach="inputElAriaAttributes"> {$}="{.}"</tpl>',
         ' class="{fieldCls} {typeCls} {typeCls}-{ui} {editableCls} {inputCls}" autocomplete="off"',
-        '/>',
-        '<tpl if="value">{[Ext.util.Format.htmlEncode(values.value)]}"</tpl>',
+        '>',
+        '<tpl if="value">{[Ext.util.Format.htmlEncode(values.value)]}</tpl>',
         '</textarea>',
         {
             disableFormats: true
@@ -40,29 +40,34 @@ Ext.define('Tualo.cherrymarkdown.form.field.CherryMarkdown', {
         var me = this;
         me.callParent(arguments);
         try {
-            me.createEditor();
-            document.querySelector('#' + me.id + '-bodyEl').style.display = 'none';
+            if (me.createEditor()) {
+                me.bodyEl.setStyle('display', 'none');
+            }
         } catch (e) {
-            console.error(e);
+            console.error('Could not initialize Cherry Markdown.', e);
         }
     },
 
     createEditor: function () {
-        let me = this,
-            cherry = window['Cherry'];
-        if (cherry) {
-            this.cherrymarkdown = new Cherry({
-                id: this.id,
-                value: '',
-                previewer: {
-                    enablePreviewerBubble: false
-                },
-                callback: {
-                    afterChange: this.onDidChangeContent.bind(this)
-                },
-                locale: 'de_DE'
-            });
+        const cherry = window.Cherry;
+        const CherryEditor = typeof cherry === 'function' ? cherry : cherry?.default;
+        if (typeof CherryEditor !== 'function') {
+            console.warn('Cherry Markdown is not loaded; using the textarea.');
+            return false;
         }
+
+        this.cherrymarkdown = new CherryEditor({
+            id: this.id,
+            value: this.getRawValue(),
+            previewer: {
+                enablePreviewerBubble: false
+            },
+            callback: {
+                afterChange: this.onDidChangeContent.bind(this)
+            },
+            locale: 'de_DE'
+        });
+        return true;
     },
     onDestroy: function () {
         //this.cherrymarkdown.dispose();
@@ -72,19 +77,18 @@ Ext.define('Tualo.cherrymarkdown.form.field.CherryMarkdown', {
         this.callParent(arguments);
         //this.cherrymarkdown.editor.setSize(w,h);
     },
-    onDidChangeContent: function (event) {
-        this.setValue(this.cherrymarkdown.getValue());
+    onDidChangeContent: function (value) {
+        if (this.cherrymarkdown && this.getRawValue() !== value) {
+            this.setValue(value);
+        }
     },
 
     setRawValue: function (value) {
-        //console.log('setRawValue',this.$className);
-        this.callParent([value]);
-
-        if (typeof this.cherrymarkdown != 'undefined') {
-            if (this.cherrymarkdown.getValue() != value) {
-                this.cherrymarkdown.setValue(value);
-            }
+        var rawValue = this.callParent([value]);
+        if (this.cherrymarkdown && this.cherrymarkdown.getValue() !== rawValue) {
+            this.cherrymarkdown.setValue(rawValue);
         }
+        return rawValue;
     },
     setValue: function (value) {
         //console.log('setValue',this.$className);
